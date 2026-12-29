@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: suapin-render
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: ./build.sh
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      gunicorn suap_in.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.16
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: suapin-render-db
+          property: connectionString
+      - key: GROQ_API_KEY
+        sync: false
+
+databases:
+  - name: suapin-render-db
+    databaseName: suapin_render
+    user: suapin_render
+    plan: free
+    region: singapore

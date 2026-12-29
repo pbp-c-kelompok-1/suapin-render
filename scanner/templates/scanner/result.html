@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% load social_tags %}
+
+{% block title %}Hasil Scan — Suap.in{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <a href="{% url 'scanner:scan' %}" class="btn ghost sm" aria-label="Kembali ke scan"><svg class="i"><use href="#i2-chevron-left"/></svg></a>
+  <h1>Hasil Scan</h1>
+</div>
+
+<form method="post" action="{% url 'scanner:save_log' %}" id="result-form">
+  {% csrf_token %}
+
+  <div class="raise card hasil-card">
+    <div class="hasil-top">
+      {% if photo_b64 %}
+      <div class="hasil-photo" style="background-image:url('{{ photo_b64 }}');background-size:cover;background-position:center"></div>
+      {% else %}
+      <div class="hasil-photo">🍽️</div>
+      {% endif %}
+      <div class="hasil-id">
+        <h2>Hasil Scan</h2>
+        <span class="chip">{{ status_label }}{% if result.meal_type %} · {{ result.meal_type|capfirst }}{% endif %}</span>
+      </div>
+      <span class="xp-tag big">+{{ xp_earned }} XP</span>
+    </div>
+
+    {% if photo_b64 and matched_items %}
+    <div class="photo-detect" style="position:relative;margin-bottom:16px;border-radius:18px;overflow:hidden">
+      <img src="{{ photo_b64 }}" alt="Foto makanan" style="display:block;width:100%">
+      {% for match in matched_items %}
+        {% if match.box_style %}
+        <div style="position:absolute;border:2.5px solid {{ match.box_color }};border-radius:8px;left:{{ match.box_style.left }}%;top:{{ match.box_style.top }}%;width:{{ match.box_style.width }}%;height:{{ match.box_style.height }}%;pointer-events:none">
+          <span style="position:absolute;{% if match.label_above %}top:-1.6rem;{% else %}top:0.2rem;left:0.2rem;{% endif %}left:0;padding:3px 10px;border-radius:8px;background:{{ match.box_color }};color:#fff;font-size:.7rem;font-weight:800;white-space:nowrap">{{ match.name }}</span>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="detect-list" id="item-rows">
+      {% for match in matched_items %}
+      <div class="detect-item" data-row>
+        <span class="di-name" data-view>{{ match.name }}</span>
+        <input data-edit hidden type="text" name="item_name" value="{{ match.name }}" maxlength="200" style="border-radius:12px;background:var(--bg);padding:8px 12px;font-weight:700;box-shadow:inset 3px 3px 6px var(--sh-d),inset -3px -3px 6px var(--sh-l)">
+        <span class="di-conf" data-view>{{ match.detected.confidence|default:"terdeteksi" }}</span>
+        <span class="di-em" data-view data-co2-text>{{ match.co2 }} g CO₂</span>
+        <input data-edit hidden type="number" name="item_co2" value="{{ match.co2 }}" min="0" step="any" style="width:90px;border-radius:12px;background:var(--bg);padding:8px 12px;font-weight:700;box-shadow:inset 3px 3px 6px var(--sh-d),inset -3px -3px 6px var(--sh-l)">
+        <button type="button" class="di-edit" data-remove hidden aria-label="Hapus item"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      {% empty %}
+      <p class="authsub">Tidak ada item terdeteksi.</p>
+      {% endfor %}
+    </div>
+
+    <div class="hasil-total"><span>Total emisi</span><b id="total-co2">{{ total_co2 }} g CO₂</b></div>
+
+    {% if alternative %}
+    <div class="raise-sm suggest-card">
+      <svg class="i"><use href="#i-leaf"/></svg>
+      <div><b>Saran alternatif</b><p>{{ alternative }}</p></div>
+    </div>
+    {% endif %}
+
+    {% if analogy %}<p class="authsub" id="analogy-tile">{{ analogy }}</p>{% endif %}
+    {% if notes %}<p class="authsub">{{ notes }}</p>{% endif %}
+
+    {% community_share_form %}
+
+    <div class="hasil-actions">
+      <button type="submit" class="btn ok wide" id="save-btn"><svg class="i"><use href="#i-check"/></svg>Simpan ke Log</button>
+      <button type="button" class="btn ghost wide" id="edit-toggle">Koreksi hasil deteksi</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  var body = document.getElementById('item-rows');
+  var totalEl = document.getElementById('total-co2');
+  var analogyTile = document.getElementById('analogy-tile');
+  var saveBtn = document.getElementById('save-btn');
+  var toggle = document.getElementById('edit-toggle');
+  var editing = false;
+
+  function rows() { return body.querySelectorAll('[data-row]'); }
+
+  function syncRow(row) {
+    var name = row.querySelector('input[name="item_name"]').value;
+    var co2 = parseFloat(row.querySelector('input[name="item_co2"]').value) || 0;
+    row.querySelector('[data-view][data-co2-text]').textContent = Math.round(co2) + ' g CO₂';
+    row.querySelector('.di-name').textContent = name;
+  }
+
+  function recalc() {
+    var total = 0;
+    rows().forEach(function (row) { total += parseFloat(row.querySelector('input[name="item_co2"]').value) || 0; });
+    totalEl.textContent = Math.round(total) + ' g CO₂';
+    saveBtn.disabled = rows().length === 0;
+  }
+
+  toggle.addEventListener('click', function () {
+    editing = !editing;
+    body.querySelectorAll('[data-view]').forEach(function (el) { el.hidden = editing; });
+    body.querySelectorAll('[data-edit], [data-remove]').forEach(function (el) { el.hidden = !editing; });
+    toggle.textContent = editing ? 'Selesai koreksi' : 'Koreksi hasil deteksi';
+  });
+
+  body.addEventListener('input', function (event) {
+    var row = event.target.closest('[data-row]');
+    if (!row) return;
+    syncRow(row);
+    recalc();
+    if (analogyTile) analogyTile.hidden = true;
+  });
+
+  body.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-remove]');
+    if (!button) return;
+    button.closest('[data-row]').remove();
+    recalc();
+    if (analogyTile) analogyTile.hidden = true;
+  });
+})();
+</script>
+{% endblock %}

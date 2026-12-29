@@ -1,0 +1,416 @@
+{% load static %}<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suap.in — Foto makananmu, jaga bumiku.</title>
+  <meta name="description" content="Foto sepiring makanan, Suap.in mengenali lauknya satu per satu dan menghitung emisi karbonnya. {{ rentang.jumlah }} lauk, angkanya dari FAO dan Our World in Data.">
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'challenge/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/merek.css' %}">
+  <link rel="stylesheet" href="{% static 'authentication/css/landing.css' %}">
+</head>
+<body>
+<a class="lewati" href="#isi-utama">Lewati ke isi halaman</a>
+
+{% comment %}
+  Hiasan latar. Dibuat sendiri sebagai SVG garis, bukan aset unduhan, supaya
+  tidak ada lisensi yang menempel di berkas yang akan didaftarkan HAKI.
+  Tiap lapisan bergerak dengan kecepatan berbeda saat halaman digulir; itu
+  yang membuat latarnya punya kedalaman dan tidak terasa kosong.
+{% endcomment %}
+<div class="hias" id="hias" aria-hidden="true">
+  {% comment %}
+    Latar hidup. Tiga hal menumpuk di sini, dari belakang ke depan: dua
+    semburat warna lembut yang hanyut pelan, 30 bentuk garis makanan yang
+    digeser gulir dengan laju berbeda-beda, dan butiran kertas di body.
+
+    Lajunya dua arah. Kalau semua searah, lapisan ini terbaca sebagai satu
+    lembar yang ditarik, bukan sebagai ruang yang punya kedalaman.
+
+    Posisinya dibuat berputar (lihat landing.js): tiap bentuk yang keluar di
+    satu sisi masuk lagi dari sisi seberang. Versi sebelumnya hanya digeser
+    scrollY dikali laju tanpa batas, jadi setelah beberapa ribu piksel semua
+    bentuknya sudah jauh di luar layar dan sisa halaman jadi polos.
+  {% endcomment %}
+  <svg class="hias-sprite" aria-hidden="true" focusable="false"><defs>
+    <symbol id="m-mangkuk" viewBox="0 0 48 48"><path d="M4 20h40c0 11-9 20-20 20S4 31 4 20z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 40h20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="m-sendok" viewBox="0 0 48 48"><ellipse cx="24" cy="13" rx="8" ry="11" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M24 24v20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="m-garpu" viewBox="0 0 48 48"><path d="M16 4v13M24 4v13M32 4v13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 17h16c0 6-3 9-8 9s-8-3-8-9zM24 26v18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="m-telur" viewBox="0 0 48 48"><path d="M10 28c0-11 7-18 16-18s12 5 12 11c0 7 6 7 6 13 0 5-5 8-17 8s-17-6-17-14z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="24" cy="26" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="m-daun" viewBox="0 0 48 48"><path d="M10 38c4-18 16-26 28-28-1 13-9 26-22 30-4 1-7 0-6-2z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 36c7-8 14-14 21-18" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="m-cabai" viewBox="0 0 48 48"><path d="M26 10c6 0 14 6 14 16s-8 14-16 14S8 32 8 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M26 10c-3-4-7-5-10-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="m-beras" viewBox="0 0 48 48"><ellipse cx="16" cy="20" rx="5" ry="10" transform="rotate(-24 16 20)" fill="none" stroke="currentColor" stroke-width="2.3"/><ellipse cx="31" cy="29" rx="5" ry="10" transform="rotate(18 31 29)" fill="none" stroke="currentColor" stroke-width="2.3"/></symbol>
+    <symbol id="m-piring" viewBox="0 0 48 48"><ellipse cx="24" cy="24" rx="19" ry="13" fill="none" stroke="currentColor" stroke-width="2.6"/><ellipse cx="24" cy="24" rx="9" ry="6" fill="none" stroke="currentColor" stroke-width="2.1"/></symbol>
+    <symbol id="m-sumpit" viewBox="0 0 48 48"><path d="M12 42L32 6M20 44L40 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="m-gelas" viewBox="0 0 48 48"><path d="M13 8h22l-3 32H16L13 8z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M15 20h18" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+    <symbol id="m-tetes" viewBox="0 0 48 48"><path d="M24 8c7 9 12 15 12 21a12 12 0 11-24 0c0-6 5-12 12-21z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></symbol>
+    <symbol id="m-bintang" viewBox="0 0 48 48"><path d="M24 9l4.6 10.3L39 21l-7.8 7.3 2 10.7L24 34l-9.2 5 2-10.7L9 21l10.4-1.7L24 9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol>
+  </defs></svg>
+
+  <div class="semburat semburat-a"></div>
+  <div class="semburat semburat-b"></div>
+
+  <svg class="hias-bentuk" data-laju="0.46" style="--x:4.1%;--y:8.5%;--p:-37deg;--u:46px;--o:0.092;--ayun:24s;--tunda:-16s"><use href="#m-piring"/></svg>
+  <svg class="hias-bentuk" data-laju="0.48" style="--x:21.4%;--y:10.9%;--p:-11deg;--u:34px;--o:0.088;--ayun:21s;--tunda:-6s"><use href="#m-sendok"/></svg>
+  <svg class="hias-bentuk" data-laju="0.153" style="--x:46.8%;--y:11.9%;--p:15deg;--u:38px;--o:0.144;--ayun:15s;--tunda:-14s"><use href="#m-telur"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.384" style="--x:59.7%;--y:11.5%;--p:-9deg;--u:30px;--o:0.105;--ayun:18s;--tunda:-12s"><use href="#m-telur"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.506" style="--x:70.4%;--y:4.6%;--p:-36deg;--u:58px;--o:0.085;--ayun:23s;--tunda:-21s"><use href="#m-daun"/></svg>
+  <svg class="hias-bentuk" data-laju="0.195" style="--x:92.6%;--y:7.6%;--p:-17deg;--u:34px;--o:0.137;--ayun:24s;--tunda:-6s"><use href="#m-cabai"/></svg>
+  <svg class="hias-bentuk" data-laju="0.452" style="--x:7.5%;--y:25.1%;--p:-32deg;--u:46px;--o:0.093;--ayun:20s;--tunda:-15s"><use href="#m-beras"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.495" style="--x:29.4%;--y:27.4%;--p:-23deg;--u:52px;--o:0.086;--ayun:17s;--tunda:-16s"><use href="#m-piring"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.224" style="--x:44.0%;--y:33.2%;--p:-15deg;--u:52px;--o:0.132;--ayun:14s;--tunda:-2s"><use href="#m-sumpit"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.36" style="--x:54.9%;--y:33.8%;--p:-16deg;--u:30px;--o:0.109;--ayun:22s;--tunda:-19s"><use href="#m-gelas"/></svg>
+  <svg class="hias-bentuk" data-laju="0.116" style="--x:77.1%;--y:29.7%;--p:-24deg;--u:58px;--o:0.15;--ayun:17s;--tunda:-15s"><use href="#m-tetes"/></svg>
+  <svg class="hias-bentuk" data-laju="0.471" style="--x:90.0%;--y:33.7%;--p:11deg;--u:46px;--o:0.09;--ayun:22s;--tunda:-12s"><use href="#m-bintang"/></svg>
+  <svg class="hias-bentuk" data-laju="0.237" style="--x:5.2%;--y:52.2%;--p:19deg;--u:58px;--o:0.13;--ayun:24s;--tunda:-5s"><use href="#m-mangkuk"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.392" style="--x:21.2%;--y:48.3%;--p:-29deg;--u:58px;--o:0.103;--ayun:15s;--tunda:-7s"><use href="#m-sendok"/></svg>
+  <svg class="hias-bentuk" data-laju="0.428" style="--x:43.8%;--y:47.2%;--p:21deg;--u:34px;--o:0.097;--ayun:25s;--tunda:-6s"><use href="#m-garpu"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.499" style="--x:57.1%;--y:48.8%;--p:-15deg;--u:34px;--o:0.085;--ayun:16s;--tunda:-0s"><use href="#m-telur"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.494" style="--x:78.9%;--y:47.1%;--p:-15deg;--u:52px;--o:0.086;--ayun:20s;--tunda:-22s"><use href="#m-daun"/></svg>
+  <svg class="hias-bentuk" data-laju="0.212" style="--x:90.0%;--y:48.1%;--p:-23deg;--u:52px;--o:0.134;--ayun:15s;--tunda:-24s"><use href="#m-cabai"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.369" style="--x:13.7%;--y:73.1%;--p:33deg;--u:58px;--o:0.107;--ayun:22s;--tunda:-18s"><use href="#m-beras"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.419" style="--x:21.2%;--y:65.5%;--p:35deg;--u:46px;--o:0.099;--ayun:25s;--tunda:-19s"><use href="#m-piring"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.135" style="--x:37.5%;--y:73.2%;--p:-22deg;--u:46px;--o:0.147;--ayun:23s;--tunda:-20s"><use href="#m-daun"/></svg>
+  <svg class="hias-bentuk" data-laju="0.385" style="--x:61.3%;--y:65.3%;--p:-28deg;--u:52px;--o:0.105;--ayun:24s;--tunda:-22s"><use href="#m-gelas"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.332" style="--x:71.9%;--y:74.8%;--p:-38deg;--u:46px;--o:0.114;--ayun:26s;--tunda:-4s"><use href="#m-tetes"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.211" style="--x:92.2%;--y:65.2%;--p:-22deg;--u:34px;--o:0.134;--ayun:15s;--tunda:-22s"><use href="#m-bintang"/></svg>
+  <svg class="hias-bentuk" data-laju="0.221" style="--x:9.6%;--y:95.0%;--p:26deg;--u:34px;--o:0.132;--ayun:13s;--tunda:-16s"><use href="#m-mangkuk"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.359" style="--x:20.3%;--y:95.2%;--p:33deg;--u:64px;--o:0.109;--ayun:13s;--tunda:-9s"><use href="#m-gelas"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.124" style="--x:45.3%;--y:90.5%;--p:38deg;--u:64px;--o:0.149;--ayun:27s;--tunda:-11s"><use href="#m-garpu"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.507" style="--x:54.3%;--y:88.5%;--p:11deg;--u:42px;--o:0.085;--ayun:13s;--tunda:-12s"><use href="#m-beras"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.165" style="--x:79.6%;--y:93.0%;--p:10deg;--u:52px;--o:0.142;--ayun:15s;--tunda:-22s"><use href="#m-daun"/></svg>
+  <svg class="hias-bentuk" data-laju="-0.31" style="--x:93.6%;--y:92.9%;--p:-18deg;--u:38px;--o:0.117;--ayun:13s;--tunda:-10s"><use href="#m-cabai"/></svg>
+</div>
+
+<header class="atas" id="atas">
+  {% comment %}
+    Tiga kolom: kiri dan kanan sama-sama 1fr, tengah auto. Menu jadi benar-benar
+    di tengah layar. Sebelumnya menu dipusatkan dengan margin-inline:auto di
+    dalam flex, yang memusatkannya di sisa ruang antara merek dan tombol. Merek
+    selebar 160px dan tombol 200px, jadi menunya selalu meleset 20px ke kiri.
+  {% endcomment %}
+  <div class="atas-isi">
+    <a class="merek" href="{% url 'gamification:dashboard' %}" aria-label="Suap.in, ke beranda">
+      {% include 'merek/tanda.html' with kelas='merek-tanda' %}
+      {% include 'merek/kata.html' with kelas='merek-kata' %}
+    </a>
+
+    <nav class="atas-nav" aria-label="Bagian halaman">
+      <a href="#cara">Cara kerja</a>
+      <a href="#angka">Angkanya</a>
+      <a href="#modul">Isi aplikasi</a>
+    </nav>
+
+    <div class="atas-aksi">
+      {% if user.is_authenticated %}
+        {% comment %}
+          Yang sudah masuk tidak ditawari masuk lagi. Tautan masuk mengarahkan
+          mereka balik ke dasbor, dan itu terbaca seperti tombol rusak.
+        {% endcomment %}
+        <a class="tombol tombol-utama" href="{% url 'gamification:dashboard' %}">Buka dasbor</a>
+      {% else %}
+        <a class="atas-masuk" href="{% url 'authentication:login' %}">Masuk</a>
+        <a class="tombol tombol-utama" href="{% url 'authentication:register' %}">Daftar<span class="sempit-sembunyi">&nbsp;gratis</span></a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<canvas id="pentas" class="pentas" aria-hidden="true"></canvas>
+
+<main id="isi-utama">
+
+<section class="cerita" id="cara" aria-label="Cara kerja Suap.in">
+  <div class="cerita-panjang" id="ceritaPanjang">
+    <div class="panggung" id="panggung">
+
+      {% if piring %}
+      {% comment %}
+        Piring diam untuk keadaan tanpa panggung 3D: layar sempit, WebGL mati,
+        JavaScript gagal, atau pengguna meminta pengurangan gerak. CSS
+        menyembunyikannya begitu panggungnya benar-benar terpasang.
+      {% endcomment %}
+      <img class="piring-diam" src="{% static 'images/piring/' %}{{ piring.0.berkas }}.webp"
+           alt="{{ piring.0.nama }}, dilihat dari atas" width="640" height="640">
+      {% endif %}
+
+      <div class="babak-teks" id="babakTeks">
+
+        <article class="babak babak-awal" data-babak="0">
+          <h1 class="sambut">
+            {% include 'merek/kata.html' with kelas='sambut-kata' %}
+          </h1>
+          <p class="sambut-kalimat">Foto makananmu, jaga bumiku.</p>
+        </article>
+
+        <article class="babak" data-babak="1">
+          <p class="babak-no">01</p>
+          <h2>Makananmu, apa adanya</h2>
+          <p>Nasi padang, mie ayam, soto. Tidak perlu memilah per bahan, tidak perlu menimbang.</p>
+        </article>
+
+        <article class="babak" data-babak="2">
+          <p class="babak-no">02</p>
+          <h2>Arahkan kameranya</h2>
+          <p>Piringmu langsung terlihat di layar. Itu saja yang kamu lakukan.</p>
+        </article>
+
+        <article class="babak" data-babak="3">
+          <p class="babak-no">03</p>
+          <h2>Tiap lauk terbaca sendiri</h2>
+          <p>Bukan satu angka gelondongan. Tiap item punya emisinya masing-masing, jadi kamu tahu mana yang sebenarnya berat.</p>
+        </article>
+
+        <article class="babak" data-babak="4">
+          <p class="babak-no">04</p>
+          <h2>Angkanya keluar</h2>
+          <p>Lengkap dengan satu saran yang bisa dipakai besok, bukan ceramah.</p>
+          <p class="babak-kecil">Angka diambil dari basis data Suap.in, bersumber FAO dan Our World in Data.</p>
+        </article>
+
+        <article class="babak" data-babak="5">
+          <p class="babak-no">05</p>
+          <h2>XP masuk, streak jalan</h2>
+          <p>Catatanmu jadi angka, angka jadi level, level membuka episode komik berikutnya.</p>
+        </article>
+
+      </div>
+
+      <p class="petunjuk" id="petunjuk"><span>Gulir</span></p>
+    </div>
+  </div>
+</section>
+
+{% if piring %}
+<section class="coba" id="coba" aria-labelledby="coba-judul">
+  <div class="kotak">
+    <h2 id="coba-judul">Semua ini sudah ada angkanya</h2>
+    <p class="coba-kalimat">Geser piringnya. Hasil scan di sebelahnya ikut berubah, dan semua angkanya diambil dari basis data yang dipakai aplikasinya.</p>
+  </div>
+
+  <div class="coba-isi">
+    <div class="coba-panggung">
+      <button class="coba-panah coba-panah-kiri" id="cobaKiri" type="button" aria-label="Piring sebelumnya">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <div class="coba-seret" id="cobaSeret">
+        {% for p in piring %}
+        <figure class="piring-kartu {% if forloop.first %}aktif{% endif %}" data-indeks="{{ forloop.counter0 }}">
+          <img src="{% static 'images/piring/' %}{{ p.berkas }}.webp" alt="{{ p.nama }}, dilihat dari atas"
+               width="640" height="640" {% if not forloop.first %}loading="lazy"{% endif %}>
+          <figcaption>{{ p.nama }}</figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+
+      <button class="coba-panah coba-panah-kanan" id="cobaKanan" type="button" aria-label="Piring berikutnya">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <div class="coba-tombol" id="cobaTombol" role="tablist" aria-label="Pilih piring">
+        {% for p in piring %}
+        <button class="titik {% if forloop.first %}aktif{% endif %}" type="button" role="tab"
+                data-indeks="{{ forloop.counter0 }}"
+                aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                aria-controls="hasil-{{ forloop.counter0 }}">
+          <span class="lihat-saja">{{ p.nama }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="coba-hasil" id="cobaHasil">
+      {% for p in piring %}
+      <article class="hasil {% if forloop.first %}aktif{% endif %}" id="hasil-{{ forloop.counter0 }}"
+               data-indeks="{{ forloop.counter0 }}" role="tabpanel"
+               {% if not forloop.first %}hidden{% endif %}>
+        <p class="hasil-total"><strong>{{ p.total_tampil }}</strong> <span>g CO<sub>2</sub></span></p>
+        <ul class="hasil-item">
+          {% for it in p.item %}
+          <li><span>{{ it.nama }}</span> <b>{{ it.gram }} g</b></li>
+          {% endfor %}
+        </ul>
+        {% if p.saran_teks %}
+        <p class="hasil-saran">{{ p.saran_teks }}</p>
+        {% else %}
+        <p class="hasil-saran hasil-saran-aman">Sudah di bawah rata-rata sepiring makan siang. Tidak ada yang perlu ditukar.</p>
+        {% endif %}
+        <p class="hasil-sumber">Sumber: FAO, Our World in Data</p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if rentang %}
+<section class="rentang" id="angka" aria-labelledby="rentang-judul">
+  <div class="kotak">
+    <h2 id="rentang-judul">Jaraknya sejauh ini</h2>
+    <p class="rentang-kalimat">
+      Dari {{ rentang.bawah.0.nama|lower }} sampai {{ rentang.atas.0.nama|lower }}, selisihnya
+      <strong>{{ rentang.kelipatan }} kali lipat</strong>. Itu baru kelihatan kalau angkanya disandingkan,
+      dan itulah yang dikerjakan Suap.in tiap kali kamu memotret piring.
+    </p>
+  </div>
+
+  <p class="rentang-besar" aria-hidden="true">
+    <span class="rentang-angka">{{ rentang.kelipatan }}</span><span class="rentang-kali">&times;</span>
+  </p>
+
+  <div class="rentang-isi">
+    <div class="rentang-sisi">
+      <p class="rentang-label">Paling ringan</p>
+      <ul class="rentang-daftar">
+        {% for r in rentang.bawah %}
+        <li>
+          <span class="rentang-nama">{{ r.nama }}</span>
+          <span class="rentang-batang"><i style="--lebar:{{ r.lebar }}%"></i></span>
+          <span class="rentang-gram">{{ r.gram_tampil }} g</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="rentang-sisi rentang-sisi-berat">
+      <p class="rentang-label">Paling berat</p>
+      <ul class="rentang-daftar">
+        {% for r in rentang.atas %}
+        <li>
+          <span class="rentang-nama">{{ r.nama }}</span>
+          <span class="rentang-batang"><i style="--lebar:{{ r.lebar }}%"></i></span>
+          <span class="rentang-gram">{{ r.gram_tampil }} g</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <p class="rentang-kaki">
+    {{ rentang.jumlah }} lauk sudah ada di basis datanya, {{ rentang.jumlah_lokal }} di antaranya makanan Indonesia,
+    terbagi {{ rentang.jumlah_kategori }} kategori. Panjang batangnya memakai skala akar pangkat tiga, karena dengan
+    skala lurus semua yang ringan jadi garis yang tidak terbaca.
+  </p>
+</section>
+{% endif %}
+
+<section class="modul" id="modul" aria-labelledby="modul-judul">
+  <div class="kotak">
+    <h2 id="modul-judul">Isinya bukan cuma pemindai</h2>
+  </div>
+  <ol class="modul-daftar">
+    {% for m in modul %}
+    <li class="kartu">
+      <span class="kartu-ikon">{% include 'authentication/_ikon.html' with app=m.app %}</span>
+      <h3>{{ m.nama }}</h3>
+      <p>{{ m.isi }}</p>
+      <code class="kartu-app">{{ m.app }}/</code>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="isi" aria-labelledby="isi-judul">
+  <div class="kotak">
+    <h2 id="isi-judul">Yang membedakannya</h2>
+  </div>
+  <ol class="daftar">
+    {% comment %}
+      Tiap butir punya gambar kecilnya sendiri, dan gambarnya menggambarkan
+      pernyataan butir itu, bukan ikon yang ditempel supaya ada gambarnya.
+      Angka yang muncul di gambar adalah angka yang sama dengan yang ditulis
+      di teksnya, jadi gambarnya tidak bisa berbohong tanpa teksnya ikut
+      salah.
+    {% endcomment %}
+    <li><span class="daftar-no" aria-hidden="true">01</span>
+      <b>Dihitung per lauk, bukan per piring.</b>
+      <span>Nasi, ayam, dan sayurnya punya angkanya masing-masing, jadi kamu tahu yang mana yang perlu diganti.</span>
+      <span class="daftar-gambar" aria-hidden="true">
+        <span class="bl"><i style="--l:28%"></i>Nasi</span>
+        <span class="bl"><i style="--l:96%"></i>Ayam</span>
+        <span class="bl"><i style="--l:16%"></i>Sayur</span>
+      </span></li>
+    <li><span class="daftar-no" aria-hidden="true">02</span>
+      <b>Angkanya bisa ditelusuri.</b>
+      <span>Tiap baris menyebut sumbernya, FAO atau Our World in Data. Tidak ada angka yang muncul entah dari mana.</span>
+      <span class="daftar-gambar" aria-hidden="true">
+        <span class="cip">FAO</span><span class="cip">Our World in Data</span>
+      </span></li>
+    <li><span class="daftar-no" aria-hidden="true">03</span>
+      <b>Sarannya satu, dan bisa dipakai besok.</b>
+      <span>Bukan daftar panjang yang berakhir tidak dikerjakan.</span>
+      <span class="daftar-gambar tukar" aria-hidden="true">
+        <span class="cip">Opor ayam</span>
+        <svg viewBox="0 0 24 12" class="panah"><path d="M1 6h20m-5-4 5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="cip hijau">Tempe goreng</span>
+      </span></li>
+    <li><span class="daftar-no" aria-hidden="true">04</span>
+      <b>Makanan Indonesia didahulukan.</b>
+      <span>{{ rentang.jumlah_lokal }} dari {{ rentang.jumlah }} lauk di basis datanya masakan sini, bukan terjemahan menu luar.</span>
+      <span class="daftar-gambar" aria-hidden="true">
+        <span class="pecahan"><b>{{ rentang.jumlah_lokal }}</b><em>/{{ rentang.jumlah }}</em></span>
+        <span class="bl lebar"><i style="--l:{{ rentang.persen_lokal }}%"></i></span>
+      </span></li>
+    <li><span class="daftar-no" aria-hidden="true">05</span>
+      <b>Streak boleh dibekukan.</b>
+      <span>Sehari terlewat tidak menghapus usaha berminggu-minggu.</span>
+      <span class="daftar-gambar titik" aria-hidden="true">
+        <i></i><i></i><i class="beku"></i><i></i><i></i><i></i><i class="kosong"></i>
+      </span></li>
+  </ol>
+</section>
+
+<section class="tutup" aria-labelledby="tutup-judul">
+  <div class="kotak">
+    <h2 id="tutup-judul">Mulai dari piring hari ini</h2>
+    <p>Gratis, dan satu foto sudah cukup untuk catatan pertamamu.</p>
+    <div class="tutup-aksi">
+      <a class="tombol tombol-utama tombol-besar" href="{% url 'authentication:register' %}">Daftar gratis</a>
+      <a class="tombol tombol-biasa tombol-besar" href="{% url 'authentication:login' %}">Sudah punya akun</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="bawah">
+  <div class="bawah-isi">
+    <div class="bawah-merek">
+      <a class="bawah-logo" href="#atas" aria-label="Suap.in, ke atas halaman">
+        {% include 'merek/tanda.html' with kelas='bawah-tanda' %}
+        {% include 'merek/kata.html' with kelas='bawah-kata' %}
+      </a>
+      <p>Suap.in mencatat emisi karbon dari makanan yang kamu foto.</p>
+    </div>
+
+    <nav class="bawah-tautan" aria-label="Tautan halaman">
+      <a href="#cara">Cara kerja</a>
+      <a href="#angka">Angkanya</a>
+      <a href="#modul">Isi aplikasi</a>
+      <a href="{% url 'authentication:login' %}">Masuk</a>
+      <a href="{% url 'authentication:register' %}">Daftar</a>
+    </nav>
+  </div>
+
+  <p class="bawah-kaki">
+    Angka emisi bersumber dari FAO dan Our World in Data. Suap.in memberi perkiraan untuk
+    membantumu membandingkan pilihan, bukan pengukuran laboratorium.
+  </p>
+  <p class="bawah-kaki">Proyek Pemrograman Berbasis Platform, Fakultas Ilmu Komputer Universitas Indonesia.</p>
+</footer>
+
+<script type="application/json" id="dataPiring">{{ piring_json|safe }}</script>
+<script type="application/json" id="jalurPiring">{"dasar": "{% static 'images/piring/' %}"}</script>
+<script type="importmap">
+{"imports": {"three": "{% static 'vendor/three/three.module.min.js' %}"}}
+</script>
+<script src="{% static 'vendor/gsap/gsap.min.js' %}" defer></script>
+<script src="{% static 'vendor/gsap/ScrollTrigger.min.js' %}" defer></script>
+<script type="module" src="{% static 'authentication/js/landing.js' %}"></script>
+</body>
+</html>

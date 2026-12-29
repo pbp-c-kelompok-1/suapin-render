@@ -1,0 +1,23 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Verifikasi Kode — Suap.in{% endblock %}
+
+{% block content %}
+<div class="topbar"><h1>Verifikasi Kode</h1></div>
+
+<div class="raise authcard">
+  <h2>Cek email kamu</h2>
+  <p class="authsub">Masukkan kode 6 digit yang kami kirim ke <strong>{{ email }}</strong>.</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <p class="strength-lbl" style="color:var(--danger);margin-bottom:14px">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</p>
+    {% endif %}
+    {% include 'partials/field.html' with field=form.code %}
+    <button type="submit" class="btn ok wide">Verifikasi</button>
+  </form>
+
+  <p class="authswitch">Tidak menerima kode? <a href="{% url 'authentication:forgot_password' %}">Kirim ulang</a></p>
+</div>
+{% endblock %}

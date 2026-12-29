@@ -1,0 +1,96 @@
+{% load static %}
+<aside class="side">
+  {% comment %}
+    Logo yang sama dengan landing page. Sebelumnya di sini huruf i-nya huruf
+    biasa, bukan sendok, jadi logo di dalam aplikasi berbeda dari logo di
+    halaman depan.
+  {% endcomment %}
+  <div class="brand" style="gap:11px;">
+    {% include 'merek/tanda.html' with kelas='merek-tanda-besar' %}
+    {% include 'merek/kata.html' with kelas='merek-kata-sidebar' %}
+  </div>
+
+  <nav class="nav" aria-label="Navigasi utama">
+
+    <a href="{% url 'challenge:list' %}#/misi" data-nav="misi" data-page="misi">
+      <svg class="i"><use href="#i-target"/></svg>
+      <span>Misi</span>
+    </a>
+
+    <a href="{% url 'challenge:list' %}#/laporan" data-nav="laporan" data-page="laporan">
+      <svg class="i"><use href="#i-chart"/></svg>
+      <span>Laporan</span>
+    </a>
+
+    <a href="{% url 'challenge:list' %}#/notifikasi" data-nav="notifikasi" data-page="notifikasi">
+      <svg class="i"><use href="#i-bell"/></svg>
+      <span class="nav-t">Notifikasi</span>
+      <span class="nav-t-pendek">Notif</span>
+      <em class="badge" id="navBadge" hidden>0</em>
+    </a>
+
+    <a href="{% url 'challenge:list' %}#/profil" data-nav="profil" data-page="profil">
+      <svg class="i"><use href="#i-user"/></svg>
+      <span>Profil</span>
+    </a>
+
+    <span class="nav-label">Modul lain</span>
+
+    <a href="{% url 'gamification:dashboard' %}" data-nav="beranda">
+      <svg class="i"><use href="#i-home"/></svg>
+      <span>Beranda</span>
+    </a>
+
+    <a href="{% url 'scanner:scan' %}" data-nav="scan" aria-label="Scan Makanan">
+      <svg class="i"><use href="#i-scan"/></svg>
+      <span>Scan Makanan</span>
+    </a>
+
+    <a class="nav-desktop-only" href="{% url 'social:leaderboard' %}"{% if request.resolver_match.url_name == 'leaderboard' %} aria-current="page"{% endif %}>
+      <svg class="i"><use href="#i-chart"/></svg>
+      <span>Peringkat</span>
+    </a>
+
+    <a class="nav-desktop-only" href="{% url 'social:community_map' %}"{% if request.resolver_match.url_name == 'community_map' %} aria-current="page"{% endif %}>
+      <svg class="i"><use href="#i-building"/></svg>
+      <span>Community</span>
+    </a>
+
+    <button
+      type="button"
+      class="nav-more-btn"
+      id="navMoreBtn"
+      aria-label="Menu lainnya"
+      aria-expanded="false"
+      aria-controls="navMore">
+      <svg class="i"><use href="#i2-dots"/></svg>
+      <span class="nav-more-long" aria-hidden="true">Menu lainnya</span>
+      <span class="nav-more-short" aria-hidden="true">Lainnya</span>
+      <em class="badge" id="navMoreBadge" hidden>0</em>
+    </button>
+
+    <div class="nav-more" id="navMore" data-open="false">
+      <a class="nav-mobile-only" href="{% url 'social:leaderboard' %}"{% if request.resolver_match.url_name == 'leaderboard' %} aria-current="page"{% endif %}>
+        <svg class="i"><use href="#i-chart"/></svg>
+        <span>Peringkat</span>
+      </a>
+
+      <a class="nav-mobile-only" href="{% url 'social:community_map' %}"{% if request.resolver_match.url_name == 'community_map' %} aria-current="page"{% endif %}>
+        <svg class="i"><use href="#i-building"/></svg>
+        <span>Community</span>
+      </a>
+
+      <a href="{% url 'social:friends' %}"{% if request.resolver_match.url_name == 'friends' %} aria-current="page"{% endif %}>
+        <svg class="i"><use href="#i-userplus"/></svg>
+        <span>Teman</span>
+      </a>
+
+      <a href="{% url 'story:story_list' %}"{% if request.resolver_match.url_name == 'story_list' %} aria-current="page"{% endif %}>
+        <svg class="i"><use href="#i2-book"/></svg>
+        <span>Cerita</span>
+      </a>
+    </div>
+
+  </nav>
+
+</aside>

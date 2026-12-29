@@ -1,0 +1,211 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{% block title %}Suap.in{% endblock %}</title>
+  {# SVG didahulukan karena tajam di semua ukuran; favicon.png jadi cadangan. #}
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'challenge/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/merek.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/buttons.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/layout.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/misi.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/laporan.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/notifikasi.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/profil.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/fx.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/reference.css' %}">
+  <link rel="stylesheet" href="{% static 'challenge/css/responsive.css' %}">
+
+  <script>
+    (function () {
+      var saved = localStorage.getItem('suapin-theme');
+      if (saved === 'dark') document.documentElement.dataset.theme = 'dark';
+    })();
+  </script>
+
+  <style>
+    [hidden], .hidden { display: none !important; }
+    #scan-frame { min-height: clamp(300px, 48vh, 460px); }
+    .field-strength { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .2s ease, opacity .2s ease, margin-top .2s ease; }
+    .field-strength.show { max-height: 60px; opacity: 1; margin-top: 8px; }
+    .user-menu { position: relative; }
+    .user-menu .chip { cursor: pointer; }
+    .user-menu-panel {
+      position: absolute; right: 0; top: calc(100% + 10px); min-width: 200px; padding: 8px;
+      border-radius: 18px; background: var(--surface); z-index: 60;
+      box-shadow: 8px 8px 18px var(--sh-d), -8px -8px 18px var(--sh-l);
+    }
+    .user-menu-panel a {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+      font-weight: 700; font-size: .9rem; color: var(--text-2);
+    }
+    .user-menu-panel a:hover { color: var(--text); background: var(--bg); }
+    {% block extra_css %}{% endblock %}
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% include 'challenge/partials/svg_sprite.html' %}
+{% include 'partials/icon_extra.html' %}
+{% include 'challenge/partials/mascot_template.html' %}
+
+{% block body %}
+<div class="app">
+  {% include 'challenge/partials/sidebar.html' %}
+
+  <main>
+    {% comment %}
+    Bar akun ada di cangkang, bukan di tiap halaman.
+
+    Sebelumnya tiap template menyisipkan partial-nya sendiri di dalam
+    .topbar-nya, dan halaman yang tidak menyisipkannya tidak punya jalan
+    keluar sama sekali: tombol keluarnya harus dicari dengan berpindah
+    halaman dulu. Dashboard misi malah tidak punya sama sekali.
+    {% endcomment %}
+    <div class="bar-akun">{% include 'partials/auth_status.html' %}</div>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  function icon(dark) { return dark ? '#i-sun' : '#i-moon'; }
+  function apply(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll('.theme-ico').forEach(function (ico) {
+      ico.setAttribute('href', icon(theme === 'dark'));
+    });
+    localStorage.setItem('suapin-theme', theme);
+  }
+  var themeButtons = document.querySelectorAll('[data-theme-btn]');
+  if (themeButtons.length) {
+    apply(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    themeButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        apply(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+      });
+    });
+  }
+
+  // Panel "Lainnya" di navbar desktop dan bar bawah layar sempit.
+  var moreBtn = document.getElementById('navMoreBtn');
+  var morePanel = document.getElementById('navMore');
+  if (moreBtn && morePanel) {
+    var setMore = function (open) {
+      morePanel.dataset.open = String(open);
+      moreBtn.setAttribute('aria-expanded', String(open));
+    };
+    moreBtn.addEventListener('click', function (event) {
+      event.stopPropagation();
+      setMore(morePanel.dataset.open !== 'true');
+    });
+    morePanel.addEventListener('click', function (event) {
+      // Menekan tautan menutup panel; menekan latarnya tidak.
+      if (event.target.closest('a')) setMore(false);
+    });
+    document.addEventListener('click', function (event) {
+      if (!morePanel.contains(event.target) && !moreBtn.contains(event.target)) {
+        setMore(false);
+      }
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') setMore(false);
+    });
+  }
+
+  document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+    var input = document.getElementById(button.dataset.togglePassword);
+    var eye = button.querySelector('[data-eye]');
+    var eyeOff = button.querySelector('[data-eye-off]');
+    button.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      eye.hidden = show;
+      eyeOff.hidden = !show;
+    });
+  });
+
+  var menuBtn = document.getElementById('userMenuBtn');
+  var menuPanel = document.getElementById('userMenuPanel');
+  if (menuBtn && menuPanel) {
+    menuBtn.addEventListener('click', function (event) {
+      event.stopPropagation();
+      var open = !menuPanel.hidden;
+      menuPanel.hidden = open;
+      menuBtn.setAttribute('aria-expanded', String(!open));
+    });
+    document.addEventListener('click', function () { menuPanel.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); });
+  }
+})();
+
+window.launchSuapinConfetti = function (count) {
+  var total = count || 65;
+  var canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99999;';
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  document.body.appendChild(canvas);
+  var ctx = canvas.getContext('2d');
+  var colors = ['#16A34A', '#14B8A6', '#2563EB', '#F59E0B', '#EC4899', '#8B5CF6'];
+  var parts = Array.from({ length: total }, function (_, i) {
+    var angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+    var speed = 260 + Math.random() * 480;
+    return {
+      x: canvas.width * (0.25 + Math.random() * 0.5),
+      y: canvas.height * (0.15 + Math.random() * 0.12),
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 110,
+      g: 540 + Math.random() * 260,
+      w: 7 + Math.random() * 6,
+      h: 4 + Math.random() * 4,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 10,
+      color: colors[i % colors.length]
+    };
+  });
+  var start = performance.now();
+  function frame(now) {
+    var dt = (now - start) / 1000;
+    if (dt > 2.2) { canvas.remove(); return; }
+    var alpha = dt > 1.5 ? Math.max(0, 1 - (dt - 1.5) / 0.7) : 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    parts.forEach(function (p) {
+      var x = p.x + p.vx * dt;
+      var y = p.y + p.vy * dt + 0.5 * p.g * dt * dt;
+      if (y > canvas.height + 24) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(p.rot + p.vr * dt);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+};
+
+document.addEventListener('DOMContentLoaded', function () {
+  var hasSuccess = document.querySelector('.flash.success, .flash.ok, .msg.success, .alert-success');
+  if (hasSuccess) window.launchSuapinConfetti(70);
+});
+</script>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

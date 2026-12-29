@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Scan Makanan — Suap.in{% endblock %}
+
+{% block content %}
+<div class="topbar"><h1>Scan Makanan</h1></div>
+<p class="ref-note">Arahkan kamera ke makananmu. AI akan mendeteksi semua item dan menghitung emisinya.</p>
+
+<form method="post" enctype="multipart/form-data" id="scan-form">
+  {% csrf_token %}
+  {{ form.photo }}
+
+  <div class="raise scan-frame" id="scan-frame">
+    <span class="frame-corner tl"></span><span class="frame-corner tr"></span><span class="frame-corner bl"></span><span class="frame-corner br"></span>
+    <video id="camera-video" autoplay playsinline muted hidden style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--radius)"></video>
+    <img id="preview-img" alt="Foto makanan" hidden style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--radius)">
+    <div class="scan-cam" id="vf-placeholder"><svg class="i" style="width:44px;height:44px"><use href="#i-camera"/></svg></div>
+    <p id="vf-message">Menyalakan kamera...</p>
+  </div>
+
+  <div class="scan-actions" id="dock-capture">
+    <button type="button" class="btn ok wide" id="shutter-btn" disabled><svg class="i"><use href="#i-camera"/></svg>Ambil Foto</button>
+    <button type="button" class="btn ghost wide" id="gallery-btn"><svg class="i"><use href="#i-upload"/></svg>Upload dari Galeri</button>
+  </div>
+
+  <div class="scan-actions" id="dock-review" hidden>
+    <button type="submit" class="btn ok wide" id="analyze-btn"><svg class="i"><use href="#i-check"/></svg>Analisis Makanan</button>
+    <button type="button" class="btn ghost wide" id="retake-btn">Ambil Ulang</button>
+  </div>
+</form>
+
+<div class="sec-head" style="margin-top:24px"><h2>Scan terakhir</h2></div>
+<div class="recent-scans">
+  {% for log in recent_logs %}
+  <div class="rs-item"><div class="rs-thumb">🍽️</div><span>{{ log.scanned_at|time:"H:i" }}</span></div>
+  {% empty %}
+  <p class="authsub">Belum ada scan hari ini.</p>
+  {% endfor %}
+</div>
+
+<div id="loading-overlay" role="status" aria-live="polite" hidden
+     style="position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:var(--bg);text-align:center;padding:24px">
+  <div class="mascot-wrap" id="mascotLoading" style="width:110px;height:110px"></div>
+  <div>
+    <p class="display" style="font-size:1.3rem;font-weight:600">Sedang menganalisis foto...</p>
+    <p class="authsub">Estimasi 3-5 detik</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  var MAX_SIDE = 1280;
+  var form = document.getElementById('scan-form');
+  var input = document.getElementById('photo-input');
+  var video = document.getElementById('camera-video');
+  var preview = document.getElementById('preview-img');
+  var placeholder = document.getElementById('vf-placeholder');
+  var message = document.getElementById('vf-message');
+  var dockCapture = document.getElementById('dock-capture');
+  var dockReview = document.getElementById('dock-review');
+  var shutter = document.getElementById('shutter-btn');
+  var galleryBtn = document.getElementById('gallery-btn');
+  var retakeBtn = document.getElementById('retake-btn');
+  var overlay = document.getElementById('loading-overlay');
+  var stream = null;
+
+  function setState(state) {
+    var review = state === 'review';
+    video.hidden = state !== 'camera';
+    preview.hidden = !review;
+    placeholder.hidden = state === 'camera' || review;
+    message.hidden = state === 'camera' || review;
+    dockCapture.hidden = review;
+    dockReview.hidden = !review;
+  }
+
+  function stopCamera() {
+    if (stream) { stream.getTracks().forEach(function (track) { track.stop(); }); stream = null; }
+  }
+
+  function showIdle(text) {
+    stopCamera();
+    message.textContent = text;
+    shutter.disabled = true;
+    setState('idle');
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showIdle('Kamera tidak didukung di browser ini. Pilih foto dari galeri.');
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      video.srcObject = stream;
+      await video.play().catch(function () {});
+      shutter.disabled = false;
+      setState('camera');
+    } catch (error) {
+      showIdle('Akses kamera ditolak atau tidak tersedia. Pilih foto dari galeri.');
+    }
+  }
+
+  function scaledBlob(source, width, height) {
+    var scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+    return new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
+  }
+
+  function acceptBlob(blob) {
+    var file = new File([blob], 'meal.jpg', { type: 'image/jpeg' });
+    var transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    preview.src = URL.createObjectURL(blob);
+    stopCamera();
+    setState('review');
+  }
+
+  shutter.addEventListener('click', async function () {
+    if (!video.videoWidth) return;
+    acceptBlob(await scaledBlob(video, video.videoWidth, video.videoHeight));
+  });
+
+  galleryBtn.addEventListener('click', function () { input.click(); });
+
+  input.addEventListener('change', async function () {
+    var file = input.files[0];
+    if (!file) return;
+    try {
+      var bitmap = await createImageBitmap(file);
+      acceptBlob(await scaledBlob(bitmap, bitmap.width, bitmap.height));
+    } catch (error) {
+      preview.src = URL.createObjectURL(file);
+      stopCamera();
+      setState('review');
+    }
+  });
+
+  retakeBtn.addEventListener('click', function () {
+    input.value = '';
+    preview.removeAttribute('src');
+    message.textContent = 'Menyalakan kamera...';
+    setState('idle');
+    startCamera();
+  });
+
+  form.addEventListener('submit', function (event) {
+    if (!input.files.length) { event.preventDefault(); return; }
+    var slot = document.getElementById('mascotLoading');
+    var tpl = document.getElementById('es-mascot-tpl');
+    if (slot && tpl && !slot.childNodes.length) {
+      var mascot = tpl.content.cloneNode(true);
+      mascot.querySelector('img').src = tpl.dataset.memindai;
+      slot.appendChild(mascot);
+    }
+    overlay.hidden = false;
+  });
+
+  window.addEventListener('pageshow', function () { overlay.hidden = true; });
+
+  startCamera();
+})();
+</script>
+{% endblock %}

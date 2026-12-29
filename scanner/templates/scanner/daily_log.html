@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Riwayat — Suap.in{% endblock %}
+
+{% block content %}
+<div class="topbar"><h1>Riwayat Hari Ini</h1></div>
+
+<div class="raise card budget-card">
+  <div class="budget-top">
+    <div class="ring" role="img" aria-label="Budget karbon harian">
+      <svg viewBox="0 0 120 120">
+        <circle class="tr" cx="60" cy="60" r="50" fill="none" stroke-width="14"/>
+        <circle class="fg" cx="60" cy="60" r="50" fill="none" stroke-width="14" stroke-linecap="round"
+                stroke-dasharray="314.16" stroke-dashoffset="{{ ring_offset }}"/>
+      </svg>
+      <div class="ring-c"><b>{{ budget.used_grams|floatformat:"0g" }}</b><span>dari {{ budget.budget_grams|floatformat:"0g" }} g</span></div>
+    </div>
+    <div>
+      <b class="big-lbl">{{ status_label }}</b>
+      <p>
+        {% if over_grams %}Kamu lewat budget {{ over_grams|floatformat:"0g" }} g hari ini.
+        {% else %}Sisa {{ remaining_grams|floatformat:"0g" }} g CO₂ sebelum lewat budget harian.{% endif %}
+        {% if total_co2 > 0 %}{{ analogy }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="sec-head"><h2>Per waktu makan</h2></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:16px;margin-bottom:20px">
+    {% for meal in meals %}
+    <div class="mbar {% if not meal.total %}empty{% endif %}">
+      <div class="inset">{% if meal.total %}<div class="fill" style="height:{{ meal.percent }}%"></div>{% endif %}</div>
+      <b>{% if meal.total %}{{ meal.total|floatformat:"0g" }} g{% else %}–{% endif %}</b>
+      <span>{{ meal.label }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% for meal in meals %}
+{% if meal.entries %}
+<div class="log-group">
+  <h3>{{ meal.label }}</h3>
+  {% for log in meal.entries %}
+  <div class="log-item">
+    <span class="li-ico">🍽️</span>
+    <span class="li-txt"><b>{{ log.display_name }}</b><small>{{ log.scanned_at|time:"H:i" }} · {{ log.co2_grams|floatformat:"0g" }} g CO₂</small></span>
+    <form method="post" action="{% url 'scanner:delete_log' log.id %}" onsubmit="return confirm('Hapus entry ini?')">
+      {% csrf_token %}
+      <button type="submit" class="del" aria-label="Hapus {{ log.display_name }}"><svg class="i"><use href="#i-x"/></svg></button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="log-group">
+  <h3>{{ meal.label }}</h3>
+  <p class="authsub">Belum ada data {{ meal.label }}.</p>
+</div>
+{% endif %}
+{% endfor %}
+
+<div class="rep-actions">
+  <a href="{% url 'scanner:scan' %}" class="btn ok"><svg class="i"><use href="#i-camera"/></svg>Scan Lagi</a>
+  <a href="{% url 'challenge:report' %}" class="btn ghost">Lihat ringkasan mingguan<svg class="i"><use href="#i2-arrow-right"/></svg></a>
+</div>
+{% endblock %}

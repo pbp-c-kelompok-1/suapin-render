@@ -1,0 +1,92 @@
+{% extends 'story/base_story.html' %}
+{% load static %}
+
+{% block title %}Tantangan 1v1 — Suap.in{% endblock %}
+
+{% block extra_head %}
+    {{ block.super }}
+    <link
+        rel="stylesheet"
+        href="{% static 'story/css/challenges.css' %}"
+    >
+{% endblock %}
+
+{% block story_content %}
+    <div class="topbar">
+        <h1>Tantangan 1v1</h1>
+    </div>
+
+    <p class="ref-note">
+        Ajak lawanmu mencatat makanan dengan lebih sadar
+        selama 3 atau 7 hari.
+    </p>
+
+    {% include 'story/_subnav.html' with active='challenge' %}
+
+    <div class="challenge-layout">
+        <section class="raise card challenge-create">
+            <p class="story-eyebrow">
+                MULAI DARI TANTANGAN KECIL
+            </p>
+            <h2>Buat tantangan</h2>
+
+            <form
+                method="post"
+                action="{% url 'story:challenge_list' %}"
+            >
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+
+                {% for field in form %}
+                    <div class="story-field">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% for error in field.errors %}
+                            <p class="story-error">{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="btn ok">
+                    Kirim tantangan
+                </button>
+            </form>
+
+            <p class="challenge-note">
+                Waktu main dimulai setelah penerima menekan Terima.
+            </p>
+
+            <p class="challenge-note">
+                Pilihan scan menghitung catatan makanan:
+                satu item tersimpan = satu catatan.
+                Emisi memakai total gram CO₂.
+                Peserta tanpa catatan tidak otomatis menang
+                melawan peserta yang mencatat makanan.
+            </p>
+        </section>
+
+        <section aria-label="Daftar tantangan">
+            <p
+                id="challenge-feedback"
+                role="status"
+                aria-live="polite"
+            ></p>
+
+            <div id="challenge-content">
+                {% include 'story/_challenge_cards.html' %}
+            </div>
+        </section>
+    </div>
+{% endblock %}
+
+{% block extra_scripts %}
+    {{ block.super }}
+    <script
+        src="{% static 'story/js/challenges.js' %}"
+        defer
+    ></script>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Masuk — Suap.in{% endblock %}
+
+{% block content %}
+<div class="topbar"><h1>Masuk</h1></div>
+
+{% if messages %}
+{% for message in messages %}
+<div class="raise-sm" style="padding:14px 18px;margin-bottom:18px;color:var(--danger);font-weight:800">{{ message }}</div>
+{% endfor %}
+{% endif %}
+
+<div class="raise authcard">
+  <h2>Selamat datang lagi</h2>
+  <p class="authsub">Masuk untuk melanjutkan streak-mu.</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+
+    {% if form.non_field_errors %}
+    <p class="strength-lbl" style="color:var(--danger);margin-bottom:14px">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</p>
+    {% endif %}
+
+    {% include 'partials/field.html' with field=form.identifier %}
+    {% include 'partials/field.html' with field=form.password toggle=True %}
+
+    <div class="row-between">
+      <label class="check-row sm"><input type="checkbox" name="remember">Ingat saya</label>
+      <a href="{% url 'authentication:forgot_password' %}" class="link-sm">Lupa sandi?</a>
+    </div>
+
+    <button type="submit" class="btn ok wide">Masuk</button>
+  </form>
+
+  <p class="authswitch">Belum punya akun? <a href="{% url 'authentication:register' %}">Daftar</a></p>
+</div>
+{% endblock %}
