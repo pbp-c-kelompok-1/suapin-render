@@ -20,6 +20,11 @@ services:
         fromDatabase:
           name: suapin-render-db
           property: connectionString
+      # Optional external Postgres (e.g. Supabase). Set this in the Render
+      # dashboard; it takes precedence while the managed DB stays available
+      # as a rollback target.
+      - key: SUPABASE_DATABASE_URL
+        sync: false
       - key: GROQ_API_KEY
         sync: false
 

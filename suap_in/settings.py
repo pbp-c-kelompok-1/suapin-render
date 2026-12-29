@@ -100,7 +100,10 @@ WSGI_APPLICATION = 'suap_in.wsgi.application'
 _PG_BASE_OPTIONS = {'DISABLE_SERVER_SIDE_CURSORS': True}
 _CONN_MAX_AGE = int(os.environ.get('CONN_MAX_AGE', '0'))
 
-_database_url = os.environ.get('DATABASE_URL', '').strip()
+_database_url = (
+    os.environ.get('SUPABASE_DATABASE_URL', '').strip()
+    or os.environ.get('DATABASE_URL', '').strip()
+)
 if _database_url:
     _parsed = urlparse(_database_url)
     _query = parse_qs(_parsed.query)
