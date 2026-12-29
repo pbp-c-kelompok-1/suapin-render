@@ -10,7 +10,7 @@ from scanner.models import FoodLog
 from gamification.models import Badge, UserBadge
 from story.models import FriendChallenge
 
-from .models import QuestClaim
+from .models import DailyQuestSet, QuestClaim
 from .services import build_challenge_data, count_scans, saved_budget_grams, saved_today_grams, todays_quests
 
 
@@ -141,9 +141,13 @@ class QuestClaimTests(TestCase):
         self.assertEqual(QuestClaim.objects.filter(user=self.user).count(), 1)
 
     def test_cannot_claim_unfinished_quest(self):
+        DailyQuestSet.objects.update_or_create(
+            user=self.user,
+            date=timezone.localdate(),
+            defaults={'quest_ids': 'scan_two,scan_three,carbon_budget'},
+        )
         todo = [q for q in self.quests() if q['val'] < q['goal']]
-        if not todo:
-            self.skipTest('Semua misi hari ini sudah selesai.')
+        self.assertTrue(todo)
         res = post_json(self.client, self.url, {'quest_id': todo[0]['id']})
         self.assertEqual(res.status_code, 400)
         self.assertEqual(QuestClaim.objects.count(), 0)
