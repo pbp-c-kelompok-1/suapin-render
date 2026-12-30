@@ -3,7 +3,7 @@ import io
 import json
 import math
 from django.db import transaction
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status
@@ -21,6 +21,7 @@ from .services import (
     get_carbon_status,
     match_food_items_to_db,
 )
+from .throttles import AnonymousScanRateThrottle, AuthenticatedScanRateThrottle
 from gamification.services import record_scan
 
 
@@ -73,6 +74,7 @@ def api_carbon_budget(request):
 @csrf_exempt
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AnonymousScanRateThrottle, AuthenticatedScanRateThrottle])
 def api_scan_image(request):
     photo_file = request.FILES.get('photo')
     content_type = 'image/jpeg'

@@ -4,6 +4,7 @@ from PIL import Image
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.cache import cache
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -173,6 +174,20 @@ class ScannerViewAndServiceTests(TestCase):
         session.save()
         response = self.client.get(reverse('scanner:api_status'))
         self.assertJSONEqual(response.content, {'has_result': True})
+
+
+class ScannerAPIRateLimitTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_anonymous_ai_scan_requests_are_rate_limited(self):
+        url = reverse('scanner:api_scan_image')
+        for _ in range(10):
+            response = self.client.post(url, data='{}', content_type='application/json')
+            self.assertEqual(response.status_code, 400)
+
+        response = self.client.post(url, data='{}', content_type='application/json')
+        self.assertEqual(response.status_code, 429)
 
 
 class ScanDraftStorageTests(TestCase):
