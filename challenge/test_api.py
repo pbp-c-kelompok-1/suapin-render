@@ -12,3 +12,12 @@ class ChallengeAPITests(APITestCase):
         res = self.client.get('/api/challenge/daily/')
         self.assertEqual(res.status_code, 200)
         self.assertIn('quests', res.data)
+
+    def test_claiming_a_quest_requires_authentication(self):
+        res = self.client.post('/api/challenge/daily/not-a-real-quest/claim/')
+        self.assertEqual(res.status_code, 401)
+
+    def test_unknown_quest_cannot_be_claimed_for_xp(self):
+        self.client.force_authenticate(self.user)
+        res = self.client.post('/api/challenge/daily/not-a-real-quest/claim/')
+        self.assertEqual(res.status_code, 404)

@@ -95,18 +95,18 @@ def api_daily(request):
 
 @csrf_exempt
 @api_view(['POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 def api_claim_quest(request, quest_id):
     today = timezone.localdate()
-    user = request.user if request.user.is_authenticated else _get_or_create_demo_user()
+    user = request.user
+    quests, _, _, _ = todays_quests(user, today)
+    quest = next((q for q in quests if q['id'] == quest_id), None)
+    if quest is None:
+        return Response({'ok': False, 'detail': 'Misi tidak ditemukan.'}, status=status.HTTP_404_NOT_FOUND)
+    if not quest.get('done', False):
+        return Response({'ok': False, 'detail': 'Misi belum selesai.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    try:
-        quests, _, _, _ = todays_quests(user, today)
-        quest = next((q for q in quests if q['id'] == quest_id), None)
-    except Exception:
-        quest = {'id': quest_id, 'val': 1, 'goal': 1, 'xp': 20, 'title': 'Misi Harian'}
-
-    xp = quest.get('xp', DEFAULT_QUEST_XP) if quest else DEFAULT_QUEST_XP
+    xp = quest.get('xp', DEFAULT_QUEST_XP)
 
     try:
         with transaction.atomic():
