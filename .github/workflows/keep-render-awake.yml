@@ -4,7 +4,7 @@ on:
   schedule:
     # Keep a free Render web service active with a small margin before its
     # documented 15 minute idle window.
-    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '4,14,24,34,44,54 * * * *'
   workflow_dispatch:
 
 permissions:
