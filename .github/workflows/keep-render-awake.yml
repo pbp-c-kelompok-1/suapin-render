@@ -1,0 +1,41 @@
+name: Keep Render awake
+
+on:
+  schedule:
+    # Keep a free Render web service active with a small margin before its
+    # documented 15 minute idle window.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Ping the Django authentication endpoint
+        shell: bash
+        run: |
+          set -u
+          url='https://suapin-render.onrender.com/auth/api/profile/'
+
+          for attempt in {1..6}; do
+            response="$(curl --silent --show-error --location --max-time 20 \
+              --header 'Accept: application/json' \
+              --write-out $'\n%{http_code}' "$url" 2>/dev/null || true)"
+            status="${response##*$'\n'}"
+            body="${response%$'\n'*}"
+
+            if [[ "$status" == '401' && "$body" == *'Belum login.'* ]]; then
+              echo 'Django is responding; the expected anonymous profile response is HTTP 401.'
+              exit 0
+            fi
+
+            echo "Attempt ${attempt}/6 returned HTTP ${status:-no response}; retrying in 15 seconds."
+            sleep 15
+          done
+
+          echo 'Render did not return the expected Django response after six attempts.'
+          exit 1
