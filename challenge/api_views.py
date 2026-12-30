@@ -1,4 +1,4 @@
-import json
+import logging
 from django.utils import timezone
 from django.contrib.auth.models import User
 from django.db import transaction, IntegrityError
@@ -11,6 +11,9 @@ from django.views.decorators.csrf import csrf_exempt
 from .models import QuestClaim, Notification
 from .services import todays_quests, DEFAULT_QUEST_XP
 from gamification import services as game
+
+
+logger = logging.getLogger(__name__)
 
 
 def _get_or_create_demo_user():
@@ -27,47 +30,11 @@ def api_daily(request):
     try:
         quests_raw, scans_today, used_grams, budget_grams = todays_quests(user, today)
     except Exception:
-        quests_raw = [
-            {
-                'id': 'scan_once',
-                'title': 'Scan 1 Makanan',
-                'desc': 'Catat jejak karbon makanan pertamamu hari ini.',
-                'tone': 'green',
-                'goal': 1,
-                'val': 1,
-                'xp': 10,
-                'done': True,
-                'claimed': False,
-                'failed': False,
-            },
-            {
-                'id': 'carbon_budget',
-                'title': 'Jaga Budget Karbon',
-                'desc': 'Tetap berada di bawah budget karbon harianmu.',
-                'tone': 'teal',
-                'goal': 2000,
-                'val': 850,
-                'xp': 20,
-                'done': False,
-                'claimed': False,
-                'failed': False,
-            },
-            {
-                'id': 'light_item',
-                'title': 'Pilihan Rendah Karbon',
-                'desc': 'Pilih menu dengan emisi di bawah 500g CO2.',
-                'tone': 'blue',
-                'goal': 1,
-                'val': 0,
-                'xp': 15,
-                'done': False,
-                'claimed': False,
-                'failed': False,
-            }
-        ]
-        scans_today = 1
-        used_grams = 850.0
-        budget_grams = 2000.0
+        logger.exception('Unable to load daily quests for user %s', user.pk)
+        return Response(
+            {'status': False, 'message': 'Misi harian belum dapat dimuat. Coba lagi.'},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
     quests = []
     for q in quests_raw:
@@ -113,13 +80,14 @@ def api_claim_quest(request, quest_id):
             QuestClaim.objects.create(
                 user=user, date=today, quest_id=quest_id, xp=xp,
             )
-            try:
-                game.award_xp(user, xp)
-            except Exception:
-                pass
+            game.award_xp(user, xp)
     except IntegrityError:
         return Response({'ok': True, 'detail': 'Hadiah misi ini sudah diklaim sebelumnya.', 'already_claimed': True}, status=status.HTTP_201_CREATED)
-    except Exception as e:
-        return Response({'ok': False, 'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+    except Exception:
+        logger.exception('Unable to award quest %s to user %s', quest_id, user.pk)
+        return Response(
+            {'ok': False, 'detail': 'Hadiah misi belum dapat diklaim. Coba lagi.'},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
     return Response({'ok': True, 'message': f'Hadiah +{xp} XP berhasil diklaim!'}, status=status.HTTP_201_CREATED)

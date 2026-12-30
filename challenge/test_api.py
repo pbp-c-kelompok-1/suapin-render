@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework.test import APITestCase
+from unittest.mock import patch
 
 
 class ChallengeAPITests(APITestCase):
@@ -21,3 +22,10 @@ class ChallengeAPITests(APITestCase):
         self.client.force_authenticate(self.user)
         res = self.client.post('/api/challenge/daily/not-a-real-quest/claim/')
         self.assertEqual(res.status_code, 404)
+
+    @patch('challenge.api_views.todays_quests', side_effect=RuntimeError('database unavailable'))
+    def test_daily_endpoint_does_not_return_fake_quests_when_data_fails(self, _mock_quests):
+        self.client.force_authenticate(self.user)
+        res = self.client.get('/api/challenge/daily/')
+        self.assertEqual(res.status_code, 503)
+        self.assertFalse(res.data['status'])
