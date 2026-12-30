@@ -103,6 +103,7 @@ def collect_items(request, session_result):
     return items
 
 
+@login_required
 def scan_view(request):
     if request.method == 'POST':
         form = FoodScanForm(request.POST, request.FILES)

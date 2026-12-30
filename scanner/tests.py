@@ -83,9 +83,16 @@ class ScannerViewAndServiceTests(TestCase):
         self.assertEqual(len(matched), 1)
 
     def test_scan_view_get(self):
+        self.client.force_login(self.user)
         response = self.client.get(reverse('scanner:scan'))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'scanner/scan.html')
+
+    def test_scan_view_redirects_anonymous_user_before_upload(self):
+        response = self.client.get(reverse('scanner:scan'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('authentication:login'), response['Location'])
+        self.assertIn('next=', response['Location'])
 
     @patch('scanner.views.detect_food_from_image')
     def test_scan_view_post_valid(self, mock_detect):
