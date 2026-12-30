@@ -6,6 +6,13 @@
 <div class="topbar"><h1>Scan Makanan</h1></div>
 <p class="ref-note">Arahkan kamera ke makananmu. AI akan mendeteksi semua item dan menghitung emisinya.</p>
 
+{% if messages %}
+<div class="raise-sm" role="alert" aria-live="assertive"
+     style="padding:14px 18px;margin:0 0 18px;color:var(--danger);background:rgba(229,72,77,.12);font-weight:800">
+  {% for message in messages %}<p style="margin:0">{{ message }}</p>{% endfor %}
+</div>
+{% endif %}
+
 <form method="post" enctype="multipart/form-data" id="scan-form">
   {% csrf_token %}
   {{ form.photo }}

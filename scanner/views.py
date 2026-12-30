@@ -118,7 +118,12 @@ def scan_view(request):
                 io.BytesIO(photo_bytes), content_type,
             )
 
-            if result and 'detected_items' in result:
+            detected_items = (
+                result.get('detected_items')
+                if isinstance(result, dict)
+                else None
+            )
+            if isinstance(detected_items, list) and detected_items:
                 clear_scan_session(request)
 
                 draft = ScanDraft.objects.create(
@@ -134,7 +139,13 @@ def scan_view(request):
 
                 return redirect('scanner:result')
 
-            messages.error(request, 'Gagal mendeteksi makanan. Coba foto yang lebih jelas.')
+            if isinstance(result, dict) and 'detected_items' in result:
+                messages.error(
+                    request,
+                    'Makanan belum terdeteksi. Coba foto makanan yang lebih jelas.',
+                )
+            else:
+                messages.error(request, 'Gagal mendeteksi makanan. Coba foto yang lebih jelas.')
         else:
             messages.error(request, 'File yang dipilih bukan gambar yang valid.')
     else:

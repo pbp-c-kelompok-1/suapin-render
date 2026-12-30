@@ -109,6 +109,26 @@ class ScannerViewAndServiceTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertRedirects(response, reverse('scanner:result'))
 
+    @patch('scanner.views.detect_food_from_image')
+    def test_scan_view_empty_detection_stays_on_scan_page(self, mock_detect):
+        self.client.force_login(self.user)
+        mock_detect.return_value = (
+            {'detected_items': [], 'notes': 'No food detected'},
+            '{"mock": "empty detection"}',
+        )
+        drafts_before = ScanDraft.objects.count()
+
+        response = self.client.post(
+            reverse('scanner:scan'),
+            {'photo': self._generate_dummy_image()},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'scanner/scan.html')
+        self.assertContains(response, 'Makanan belum terdeteksi')
+        self.assertFalse(self.client.session.get('scan_result'))
+        self.assertEqual(ScanDraft.objects.count(), drafts_before)
+
     def test_result_view_redirects_without_session(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse('scanner:result'))
