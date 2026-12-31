@@ -6,8 +6,9 @@ Repo ini berdiri sendiri dari repo PWS. Push ke repo ini tidak mengubah repo
 ## Blueprint
 
 `render.yaml` membuat satu Django web service dan satu PostgreSQL di region
-Singapore. Render akan meminta nilai `GROQ_API_KEY` saat Blueprint diterapkan.
-Isi key itu lewat form Render; jangan commit ke Git atau kirim lewat chat.
+Singapore. Render akan meminta nilai `GROQ_API_KEY` dan konfigurasi SMTP saat
+Blueprint diterapkan. Masukkan rahasia lewat Render Dashboard; jangan commit ke
+Git atau kirim lewat chat.
 
 Build command menjalankan `build.sh` untuk memasang requirements dan
 `collectstatic`. Start command menjalankan migrasi lalu Gunicorn. Render
@@ -21,6 +22,16 @@ HTTPS origin untuk CSRF, dan mengaktifkan secure cookies.
 4. Terapkan Blueprint dan tunggu deploy selesai.
 5. Buka URL `.onrender.com` yang diberikan Render. Buat akun admin dari Render
    Shell hanya bila diperlukan: `python manage.py createsuperuser`.
+
+## Email dan lupa kata sandi
+
+Reset kata sandi mengirim OTP lewat SMTP. Isi `EMAIL_HOST`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD`, dan `DEFAULT_FROM_EMAIL` dengan kredensial provider email
+yang sudah memverifikasi alamat pengirim. Blueprint memakai port `587`, TLS,
+dan Django SMTP backend. Jangan memakai backend console di production karena
+email hanya akan masuk ke log server. Jika provider belum dikonfigurasi atau
+pengiriman gagal, form akan menyatakan bahwa layanan email tidak tersedia dan
+tidak membuat OTP yang tidak mungkin diterima pengguna.
 
 Database Render yang baru mulai kosong. Data PWS tidak disalin; migrasi Django
 mengisi data awal yang memang didefinisikan proyek.

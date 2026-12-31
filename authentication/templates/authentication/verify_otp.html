@@ -9,6 +9,14 @@
   <h2>Cek email kamu</h2>
   <p class="authsub">Masukkan kode 6 digit yang kami kirim ke <strong>{{ email }}</strong>.</p>
 
+  {% if messages %}
+  {% for message in messages %}
+  <div class="raise-sm" role="alert" aria-live="assertive" style="padding:14px 18px;margin-bottom:18px;color:var(--danger);font-weight:800">{{ message }}</div>
+  {% endfor %}
+  {% endif %}
+
+  <p class="authsub">Kalau kode belum masuk, periksa folder spam. Jika tetap tidak menerima kode, coba lagi nanti atau hubungi admin Suap.in.</p>
+
   <form method="post" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}

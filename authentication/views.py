@@ -1,4 +1,5 @@
 import json
+import logging
 import secrets
 import time
 from datetime import timedelta
@@ -25,6 +26,7 @@ from .forms import (
 )
 
 OTP_SESSION_KEY = 'password_reset'
+logger = logging.getLogger(__name__)
 OTP_LIFETIME_SECONDS = 600
 OTP_MAX_ATTEMPTS = 5
 
@@ -303,27 +305,54 @@ def forgot_password_view(request):
     form = ForgotPasswordForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         email = form.cleaned_data['email'].strip().lower()
-        user = User.objects.filter(email__iexact=email).first()
         code = f'{secrets.randbelow(10 ** 6):06d}'
+        sent = 0
 
-        if user:
-            send_mail(
-                subject='Kode verifikasi Suap.in',
-                message=(
-                    f'Halo {user.username},\n\n'
-                    f'Kode verifikasi untuk reset password kamu adalah: {code}\n'
-                    f'Kode berlaku selama {OTP_LIFETIME_SECONDS // 60} menit.\n\n'
-                    'Abaikan email ini jika kamu tidak merasa memintanya.'
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                fail_silently=True,
+        # Console backend only prints email to server logs. It must never be
+        # treated as successful delivery in production. Check this before
+        # looking up the address so the response does not reveal account state.
+        console_backend = 'django.core.mail.backends.console.EmailBackend'
+        dummy_backend = 'django.core.mail.backends.dummy.EmailBackend'
+        smtp_backend = 'django.core.mail.backends.smtp.EmailBackend'
+        email_configured = settings.DEBUG or (
+            settings.EMAIL_BACKEND not in {console_backend, dummy_backend}
+            and (settings.EMAIL_BACKEND != smtp_backend or bool(settings.EMAIL_HOST))
+        )
+        user = User.objects.filter(email__iexact=email).first() if email_configured else None
+
+        if not email_configured:
+            logger.error('Password reset email is not configured for production.')
+            messages.error(
+                request,
+                'Layanan email reset belum tersedia. Coba lagi nanti atau hubungi admin Suap.in.',
             )
+        elif user:
+            try:
+                sent = send_mail(
+                    subject='Kode verifikasi Suap.in',
+                    message=(
+                        f'Halo {user.username},\n\n'
+                        f'Kode verifikasi untuk reset password kamu adalah: {code}\n'
+                        f'Kode berlaku selama {OTP_LIFETIME_SECONDS // 60} menit.\n\n'
+                        'Abaikan email ini jika kamu tidak merasa memintanya.'
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                    fail_silently=False,
+                )
+            except Exception as error:
+                logger.error(
+                    'Password reset email delivery failed (%s).',
+                    type(error).__name__,
+                )
+                sent = 0
+            if sent != 1:
+                logger.warning('Password reset email backend accepted no messages.')
 
         request.session[OTP_SESSION_KEY] = {
-            'user_id': user.pk if user else None,
+            'user_id': user.pk if user and sent == 1 else None,
             'email': email,
-            'code': code,
+            'code': code if sent == 1 else '',
             'expires': time.time() + OTP_LIFETIME_SECONDS,
             'attempts': 0,
             'verified': False,
